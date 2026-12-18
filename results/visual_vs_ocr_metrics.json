@@ -1,0 +1,22 @@
+{
+  "text_only_ocr_rag": {
+    "page_recall_at_1": 1.0,
+    "end_to_end_qa_acc": 0.5
+  },
+  "visual_maxsim_int8": {
+    "page_recall_at_1": 1.0,
+    "mean_bbox_iou": 0.3901,
+    "end_to_end_qa_acc": 1.0,
+    "index_memory_kb": 72.0,
+    "avg_query_ms": 122.34,
+    "index_time_ms": 1929.5
+  },
+  "visual_maxsim_float32": {
+    "page_recall_at_1": 1.0,
+    "mean_bbox_iou": 0.3901,
+    "end_to_end_qa_acc": 1.0,
+    "index_memory_kb": 288.0,
+    "avg_query_ms": 125.79,
+    "index_time_ms": 1758.4
+  }
+}

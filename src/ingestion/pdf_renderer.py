@@ -2,8 +2,8 @@ import io
 from dataclasses import dataclass
 from typing import Any
 
-import fitz
 import numpy as np
+import pymupdf as fitz
 from PIL import Image, ImageDraw
 
 from core.config import settings

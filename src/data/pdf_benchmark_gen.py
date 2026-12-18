@@ -1,8 +1,8 @@
 import io
 from dataclasses import dataclass
 
-import fitz
 import matplotlib
+import pymupdf as fitz
 
 from core.schemas import BoundingBox
 

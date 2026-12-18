@@ -5,6 +5,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["api", "core", "data", "evaluation", "generation", "ingestion", "retrieval", "security"]
@@ -14,9 +15,14 @@ python_version = "3.11"
 mypy_path = "src"
 explicit_package_bases = true
 strict = true
+disallow_untyped_calls = false
 ignore_missing_imports = true
 follow_imports = "silent"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["pymupdf.*"]
+disallow_untyped_calls = false
