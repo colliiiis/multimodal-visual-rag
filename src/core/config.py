@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     embed_dim: int = 128
     use_int8_quantization: bool = True
     crop_padding_ratio: float = 0.12
-    min_maxsim_confidence: float = 0.18
+    min_maxsim_confidence: float = 0.03
     max_pdf_pages: int = 50
     max_pdf_bytes: int = 15_000_000
     render_dpi: int = 120
