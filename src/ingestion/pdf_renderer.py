@@ -133,11 +133,12 @@ def render_heatmap_overlay(image: Image.Image, bbox: BoundingBox) -> Image.Image
     base = image.convert("RGBA")
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
+    pad = settings.crop_padding_ratio * 0.5
     rect = (
-        int(bbox.x1 * base.width),
-        int(bbox.y1 * base.height),
-        int(bbox.x2 * base.width),
-        int(bbox.y2 * base.height),
+        int(max(0.0, bbox.x1 - pad) * base.width),
+        int(max(0.0, bbox.y1 - pad) * base.height),
+        int(min(1.0, bbox.x2 + pad) * base.width),
+        int(min(1.0, bbox.y2 + pad) * base.height),
     )
     draw.rectangle(rect, fill=(255, 165, 0, 75), outline=(220, 38, 38, 235), width=3)
     return Image.alpha_composite(base, overlay).convert("RGB")

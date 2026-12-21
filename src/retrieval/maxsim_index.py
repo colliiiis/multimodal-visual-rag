@@ -118,10 +118,15 @@ class VisualMaxSimIndex:
         scored.sort(key=lambda item: item[0], reverse=True)
         hits: list[PageHit] = []
         for score, page, best_indices in scored[:top_k]:
-            visual_peak = max(page.patches, key=lambda pc: float(pc.visual_stats[1]))
-            hot_boxes = [page.patches[int(idx)].bbox for idx in set(best_indices.tolist())] + (
-                [visual_peak.bbox] if float(visual_peak.visual_stats[1]) > 0.03 else []
-            )
+            vis_boxes = [
+                pc.bbox
+                for pc in page.patches
+                if float(pc.visual_stats[1]) > 0.004
+                or (float(pc.visual_stats[0]) > 0.015 and pc.row >= 1)
+            ]
+            hot_boxes = [
+                page.patches[int(idx)].bbox for idx in set(best_indices.tolist())
+            ] + vis_boxes
             merged_box = BoundingBox(
                 x1=min(b.x1 for b in hot_boxes),
                 y1=min(b.y1 for b in hot_boxes),
