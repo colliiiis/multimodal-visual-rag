@@ -17,6 +17,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 
+def compute_box_containment(pred: BoundingBox, target: BoundingBox) -> float:
+    ix1, iy1 = max(pred.x1, target.x1), max(pred.y1, target.y1)
+    ix2, iy2 = min(pred.x2, target.x2), min(pred.y2, target.y2)
+    inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+    area_t = max(0.0, target.x2 - target.x1) * max(0.0, target.y2 - target.y1)
+    return round(inter / area_t, 4) if area_t > 0 else 0.0
+
+
 def compute_bbox_iou(a: BoundingBox, b: BoundingBox) -> float:
     ix1, iy1 = max(a.x1, b.x1), max(a.y1, b.y1)
     ix2, iy2 = min(a.x2, b.x2), min(a.y2, b.y2)
@@ -41,6 +49,7 @@ def _eval_visual_mode(samples: list[VisualBenchmarkSample], use_int8: bool) -> d
 
     recall_hits = 0
     ious: list[float] = []
+    conts: list[float] = []
     qa_correct = 0
     q_times: list[float] = []
     for s in samples:
@@ -50,6 +59,7 @@ def _eval_visual_mode(samples: list[VisualBenchmarkSample], use_int8: bool) -> d
         if top.page_num == s.target_page:
             recall_hits += 1
         ious.append(compute_bbox_iou(top.evidence_bbox, s.target_bbox))
+        conts.append(compute_box_containment(top.evidence_bbox, s.target_bbox))
         crop = crop_highres_region(s.pdf_bytes, top.page_num, top.evidence_bbox)
         crop_txt = top.snippet if s.modality == "dense_table" else ""
         _, ans, _, _ = generate_grounded_vlm_answer(s.question, top, crop, crop_txt)
@@ -62,6 +72,7 @@ def _eval_visual_mode(samples: list[VisualBenchmarkSample], use_int8: bool) -> d
     return {
         "page_recall_at_1": round(recall_hits / n, 4),
         "mean_bbox_iou": round(sum(ious) / n, 4),
+        "mean_box_containment": round(sum(conts) / n, 4),
         "end_to_end_qa_acc": round(qa_correct / n, 4),
         "index_memory_kb": idx.memory_kb(),
         "avg_query_ms": round(sum(q_times) / n, 2),

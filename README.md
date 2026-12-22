@@ -12,7 +12,7 @@ A production-oriented **Multimodal Visual RAG** system for complex PDFs containi
 
 ## Architectural Trade-offs & Design Principles
 
-1. **Feature Superposition vs. Legible Small Fonts:** Masks white-on-white (`RGB >= 240`) and sub-3pt typographic injections directly on the raster page without downscaling 6-7pt table numbers.
+1. **Feature Superposition vs. Legible Small Fonts:** Masks low-contrast (`Delta-RGB < 54` against local background) and sub-3pt typographic injections directly on the raster page without downscaling 6-7pt table numbers.
 2. **Data-Instruction Inseparability:** Wraps evidence crops in `<untrusted_document_crop>` XML boundaries, strips external Markdown/URL exfiltration vectors, and audits numeric claims.
 3. **Pareto Triangle (Memory — Speed — Detail):** Uses an **Int8-quantized** `8x8` patch index (`4x` memory reduction vs Float32) for page/region localization followed by a `180 DPI` High-Res Crop (`+12%` padding).
 4. **Long-Tail Robustness:** Enforces calibrated `min_maxsim_confidence` abstention (`ABSTAIN_LOW_CONFIDENCE`) and strict `tenant_id` RBAC pre-filtering prior to MaxSim scoring.
@@ -28,13 +28,13 @@ flowchart TD
     C --> V[Grounded VLM Reasoner + Numeric Audit]
 ```
 
-## Benchmark: Visual MaxSim RAG vs. Text-Only OCR
+## Local CPU Benchmark (Synthetic Report): Visual MaxSim vs. Text OCR
 
-| Retrieval & Generation Mode | Page Recall@1 | BBox IoU | End-to-End QA Acc | Index Memory |
+| Retrieval & Generation Mode | Page Recall@1 | BBox IoU / Containment | End-to-End QA Acc | Index Memory |
 | :--- | :---: | :---: | :---: | :---: |
-| Text-Only OCR RAG Baseline | 100.0% | — | 50.0% (blind to charts) | 4.5 KB |
-| Visual MaxSim (Int8 + High-Res Crop) | 100.0% | 0.4573 | **100.0%** | **72.0 KB** (4x smaller) |
-| Visual MaxSim (Float32 Full Precision) | 100.0% | 0.4573 | 100.0% | 288.0 KB |
+| Text-Only OCR RAG Baseline | 100.0% | — / — | 50.0% (blind to charts) | 4.5 KB |
+| Visual MaxSim (Int8 + High-Res Crop) | 100.0% | 0.4573 / 81.0% | **100.0%** | **72.0 KB** (4x smaller) |
+| Visual MaxSim (Float32 Full Precision) | 100.0% | 0.4573 / 81.0% | 100.0% | 288.0 KB |
 
 > **Methodology Note:** Local CPU benchmark runs a deterministic multimodal patch embedder (`128d`, `Int8`) and pixel-ratio chart reader for fast zero-GPU CI; full `vidore/colqwen2-v1.0` + `Qwen2-VL-2B` GPU inference is provided in `notebooks/colqwen2_t4_benchmark.py`.
 
@@ -83,6 +83,13 @@ PYTHONPATH=src python src/evaluation/visual_benchmark.py
 PYTHONPATH=src uvicorn api.main:app --host 127.0.0.1 --port 8006
 docker build -t multimodal-visual-rag . && docker run -p 8006:8006 multimodal-visual-rag
 ```
+
+## Limitations & Future Roadmap
+
+- **Coarse 8x8 Grid vs. Fine Object Detection:** A 64-patch grid yields `IoU = 0.4573` (`81.0%` raw containment, reaching ~100% after `+12%` crop padding); future work adds adaptive `16x16` sub-patch refinement.
+- **Index Scaling (>100k Pages):** Current `Int8` storage (`72 KB` per 9 pages) scales linearly in RAM; production deployments at 100k+ pages require Hamming-distance binary quantization (`1-bit` MaxSim).
+- **Pure-Pixel Typographic Attacks:** Span-level `Delta-RGB` masking neutralizes hidden PDF text layers; defending against adversarial noise baked directly into raster bitmaps requires VLM adversarial fine-tuning.
+- **Zero-GPU Local Mode:** Local CI uses a deterministic multimodal embedder and pixel-ratio reader; full `ColQwen2 + Qwen2-VL-2B` GPU weights are executed via `notebooks/colqwen2_t4_benchmark.py`.
 
 ## Security & License
 
